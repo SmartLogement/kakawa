@@ -36,6 +36,8 @@ post: "Post and notify everyone", posted: "Posted. Everyone with notifications o
 meetingSaved: "Meeting saved. Everyone with notifications on gets an alert.", lagosTime: "Lagos time", going: "Coming", maybe: "Maybe", notGoing: "Can't come",
 coming: "{y} coming · {m} maybe", cancelled: "Cancelled", cancelMeeting: "Cancel meeting", cancelQ: "Cancel this meeting and tell everyone?", del: "Delete", delQ: "Delete this for everyone?",
 pastMeetings: "Past meetings", errTitle: "Add a title.", errDate: "Choose the date and time.",
+spouse: "Husband or wife", siblings: "Brothers and sisters", tapHint: "Tap any name to see their family. Tap the person in the middle for their details.",
+wholeList: "See the whole family as a list", jumpTo: "Go to an elder", goMe: "Go to me", nKids: "{n} children", oneKid: "1 child", unknown: "Not recorded", notLinked: "Not linked yet",
 treeH: "Family tree", findPerson: "Find a person", noMatch: "No one by that name yet.", startFrom: "Start from", upTo: "Up to {n}", noTree: "The family tree is empty. Admins can add the founding ancestors under Me.",
 withP: "With {n}", withUnknown: "Other parent not recorded", memory: "In memory", minor: "Under 18", born: "Born {y}", children: "Children", father: "Father", mother: "Mother",
 notInTree: "{n} (not linked yet)", showFromHere: "Show the family from here", suggest: "Suggest a correction", suggestNote: "Only the family admins see this. Use it for mistakes, or if you have a question about someone's parents.",
@@ -85,6 +87,8 @@ post: "Fi síta kí o sì sọ fún gbogbo ènìyàn", posted: "A ti fi síta.",
 meetingSaved: "A ti fi ìpàdé pamọ́.", lagosTime: "àkókò Èkó", going: "Mo ń bọ̀", maybe: "Bóyá", notGoing: "N kò lè wá",
 coming: "{y} ń bọ̀ · {m} bóyá", cancelled: "A ti fagi lé e", cancelMeeting: "Fagi lé ìpàdé", cancelQ: "Fagi lé ìpàdé yìí kí o sì sọ fún gbogbo ènìyàn?", del: "Pa á rẹ́", delQ: "Pa èyí rẹ́ fún gbogbo ènìyàn?",
 pastMeetings: "Ìpàdé tó ti kọjá", errTitle: "Kọ àkọlé.", errDate: "Yan ọjọ́ àti àkókò.",
+spouse: "Ọkọ tàbí aya", siblings: "Àwọn ẹ̀gbọ́n àti àbúrò", tapHint: "Tẹ orúkọ èyíkéyìí láti rí ìdílé rẹ̀. Tẹ ẹni tó wà láàrin láti rí àlàyé rẹ̀.",
+wholeList: "Wo gbogbo ìdílé bí àkójọ", jumpTo: "Lọ sọ́dọ̀ àgbà kan", goMe: "Lọ sọ́dọ̀ mi", nKids: "Ọmọ {n}", oneKid: "Ọmọ 1", unknown: "A kò kọ ọ́ sílẹ̀", notLinked: "A kò tíì so ó pọ̀",
 treeH: "Igi ìdílé", findPerson: "Wá ẹnìkan", noMatch: "Kò sí ẹni tó ń jẹ́ bẹ́ẹ̀ síbẹ̀.", startFrom: "Bẹ̀rẹ̀ láti", upTo: "Lọ sókè sí {n}", noTree: "Igi ìdílé ṣófo. Àwọn alákòóso lè fi àwọn baba ńlá kún un lábẹ́ Èmi.",
 withP: "Pẹ̀lú {n}", withUnknown: "A kò kọ òbí kejì sílẹ̀", memory: "Ní ìrántí", minor: "Kò tíì pé 18", born: "A bí i ní {y}", children: "Àwọn ọmọ", father: "Bàbá", mother: "Ìyá",
 notInTree: "{n} (a kò tíì so ó pọ̀)", showFromHere: "Fi ìdílé hàn láti ibí", suggest: "Dá àtúnṣe lábàá", suggestNote: "Àwọn alákòóso ìdílé nìkan ló máa rí èyí.",
@@ -125,9 +129,10 @@ function h(tag, attrs, ...kids) {
   if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
     if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v === true ? "" : v); }
-  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : String(c)); }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : String(c)); }
   return e;
 }
+const put = (el, ...k) => el.replaceChildren(...k.flat(Infinity).filter((x) => x != null && x !== false));
 let toastTimer = null;
 function toast(msg) { const el = $("toast"); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 5000); }
 const det = (e) => { const x = e && (e.message || e.msg || e.error_description || e.code); return x ? " (" + String(x).slice(0, 140) + ")" : ""; };
@@ -140,8 +145,8 @@ const lagos = (iso, opts) => new Date(iso).toLocaleString(lang === "yo" ? "yo-NG
 const whenTxt = (iso) => lagos(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + lagos(iso, { hour: "numeric", minute: "2-digit" });
 const ago = (iso) => lagos(iso, { day: "numeric", month: "short", year: "numeric" });
 function waNumber(p) { let d = String(p || "").replace(/\D/g, ""); if (d.length === 11 && d[0] === "0") d = "234" + d.slice(1); return d.length >= 10 ? d : null; }
-function openSheet(...kids) { const b = $("sheetBody"); b.replaceChildren(h("button", { class: "linkbtn x", type: "button", onclick: closeSheet, text: t("close") }), ...kids); $("sheet").hidden = false; const f = b.querySelector("h2"); if (f) { f.tabIndex = -1; f.focus(); } }
-function closeSheet() { $("sheet").hidden = true; $("sheetBody").replaceChildren(); }
+function openSheet(...kids) { const b = $("sheetBody"); put(b, h("button", { class: "linkbtn x", type: "button", onclick: closeSheet, text: t("close") }), ...kids); $("sheet").hidden = false; const f = b.querySelector("h2"); if (f) { f.tabIndex = -1; f.focus(); } }
+function closeSheet() { $("sheet").hidden = true; put($("sheetBody"), ); }
 $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) closeSheet(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 
@@ -318,8 +323,8 @@ function openReg(edit) {
   if (fa) $("rFather").value = t("linkedAs", { n: fa.full_name }); if (mo) $("rMother").value = t("linkedAs", { n: mo.full_name });
   const a = $("regPhoto"); a.style.backgroundImage = ""; a.textContent = "";
   if (me && me.photo_path && photoUrl.get(me.photo_path)) a.style.backgroundImage = `url("${photoUrl.get(me.photo_path)}")`; else a.textContent = initials(me && me.full_name || "?");
-  $("branchList").replaceChildren(...[...new Set([...people.values()].map((p) => p.branch).filter(Boolean))].sort().map((b) => h("option", { value: b })));
-  $("kidRows").replaceChildren(...(me ? kidsOf(me.id).filter((k) => k.mine) : []).map(kidRow));
+  put($("branchList"), ...[...new Set([...people.values()].map((p) => p.branch).filter(Boolean))].sort().map((b) => h("option", { value: b })));
+  put($("kidRows"), ...(me ? kidsOf(me.id).filter((k) => k.mine) : []).map(kidRow));
   $("consentBox").hidden = !!F.consented; $("rConsent").checked = false;
   $("regSave").textContent = t(F.consented ? "saveChanges" : "sendDetails");
   $("regCancel").hidden = !F.consented; $("regMsg").textContent = "";
@@ -418,7 +423,7 @@ function renderHome() {
   const up = meetings.filter((m) => Date.parse(m.starts_at) >= now).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const past = meetings.filter((m) => Date.parse(m.starts_at) < now);
   const waiting = isAdmin() ? (F.pending || []).filter((x) => x.person_id).length : 0;
-  v.replaceChildren(
+  put(v, 
     pushBannerEl(),
     waiting ? h("div", { class: "banner" }, h("p", { text: t("pendingBanner", { n: waiting }) }), h("a", { class: "btn small", href: "#me", text: t("review") })) : null,
     isAdmin() ? h("div", { class: "two", style: "margin-bottom:8px" },
@@ -487,27 +492,75 @@ function branchEl(p, depth, seen) {
   const d = h("details", depth < 2 ? { open: true } : null, h("summary", null, h("span", { class: "tog", "aria-hidden": "true", text: "›" }), nodeBtn(p)), h("ul", null, inner));
   return h("li", null, d);
 }
+function spousesOf(p) {
+  // A husband or wife is the other parent of this person's children, as family members recorded them.
+  const m = new Map();
+  for (const k of kidsOf(p.id)) {
+    const oid = k.father_id === p.id ? k.mother_id : k.father_id, oname = k.father_id === p.id ? k.mother_name : k.father_name;
+    const op = oid && people.get(oid);
+    const key = op ? op.id : (oname ? "n:" + oname.trim().toLowerCase() : "?");
+    if (!m.has(key)) m.set(key, { p: op || null, name: op ? op.full_name : (oname || null), kids: [] });
+    m.get(key).kids.push(k);
+  }
+  return [...m.values()].sort((x, y) => (x.name ? 0 : 1) - (y.name ? 0 : 1));
+}
+function siblingsOf(p) {
+  return [...people.values()].filter((x) => x.id !== p.id && ((p.father_id && x.father_id === p.father_id) || (p.mother_id && x.mother_id === p.mother_id)))
+    .sort((a, b) => (a.birth_year || 9999) - (b.birth_year || 9999) || sortName(a, b));
+}
+function focusOn(id) { treeRoot = id; ls.set("kf.root", id); renderTree(); texts(); const v = $("vTree"); if (v.scrollIntoView) v.scrollIntoView({ block: "start" }); }
+function ocBox(p, o) {
+  o = o || {};
+  if (!p) return h("div", { class: "ocb ghost" + (o.small ? " small" : "") }, h("span", { class: "ocn", text: o.name ? o.name : t("unknown") }), o.name ? h("span", { class: "sub", text: t("notLinked") }) : null);
+  const n = kidsOf(p.id).length;
+  const bits = [p.birth_year, p.minor && !p.birth_year ? t("minor") : null, p.living ? null : t("memory"), !o.small && n ? (n === 1 ? t("oneKid") : t("nKids", { n })) : null].filter(Boolean).join(" · ");
+  return h("button", { type: "button", class: "ocb" + (o.focus ? " focus" : "") + (o.small ? " small" : "") + (p.living ? "" : " memory"),
+      onclick: () => (o.focus ? openPerson(p.id) : focusOn(p.id)) },
+    avatar(p), h("span", { class: "ocn", text: p.full_name }), bits ? h("span", { class: "sub", text: bits }) : null);
+}
+function parentCol(p, typed, role) {
+  const gps = p ? [p.father_id, p.mother_id].map((id) => people.get(id)).filter(Boolean) : [];
+  return h("div", { class: "occol" },
+    gps.length ? [h("div", { class: "ocgp" }, gps.map((g) => ocBox(g, { small: true }))), h("div", { class: "ocv short" })] : null,
+    h("div", { class: "ocrole", text: t(role) }), ocBox(p, { name: typed }));
+}
 function renderTree() {
-  const v = $("vTree"); const rs = roots();
-  if (!people.size) { v.replaceChildren(h("h2", { text: t("treeH") }), h("p", { class: "empty", text: t("noTree") })); return; }
-  if (!treeRoot || !people.has(treeRoot)) treeRoot = rs.length ? rs[0].p.id : null;
-  const root = people.get(treeRoot);
+  const v = $("vTree");
+  if (!people.size) { put(v, h("h2", { text: t("treeH") }), h("p", { class: "empty", text: t("noTree") })); return; }
+  if (!treeRoot || !people.has(treeRoot)) { const rs = roots(); treeRoot = F.person_id && people.has(F.person_id) ? F.person_id : rs.length ? rs[0].p.id : [...people.keys()][0]; }
+  const f = people.get(treeRoot);
   const q = h("input", { type: "search", placeholder: t("findPerson"), "aria-label": t("findPerson"), autocomplete: "off" });
   const res = h("ul", { class: "people" });
   q.addEventListener("input", () => {
-    const s = q.value.trim().toLowerCase(); if (!s) { res.replaceChildren(); return; }
+    const s = q.value.trim().toLowerCase(); if (!s) { put(res); return; }
     const hits = [...people.values()].filter((p) => (p.full_name + " " + (p.other_names || "")).toLowerCase().includes(s)).sort(sortName).slice(0, 20);
-    res.replaceChildren(...(hits.length ? hits.map((p) => h("li", null, h("button", { class: "prow", type: "button", onclick: () => openPerson(p.id) }, avatar(p), h("span", null, h("b", { text: p.full_name }), h("span", { class: "sub", text: nameLine(p) }))))) : [h("li", { class: "sub", style: "padding:10px 0", text: t("noMatch") })]));
+    put(res, hits.length ? hits.map((p) => h("li", null, h("button", { class: "prow", type: "button", onclick: () => focusOn(p.id) }, avatar(p), h("span", null, h("b", { text: p.full_name }), h("span", { class: "sub", text: nameLine(p) })))))
+      : h("li", { class: "sub", style: "padding:10px 0", text: t("noMatch") }));
   });
-  const sel = h("select", { "aria-label": t("startFrom"), onchange: () => { treeRoot = sel.value; ls.set("kf.root", treeRoot); renderTree(); } },
+  const fa = people.get(f.father_id), mo = people.get(f.mother_id);
+  const hasParents = fa || mo || f.father_name || f.mother_name;
+  const sp = spousesOf(f), named = sp.filter((x) => x.name);
+  const chart = h("div", { class: "oc" },
+    hasParents ? [h("div", { class: "ocrow" }, parentCol(fa, f.father_name, "father"), h("span", { class: "ocring", "aria-hidden": "true" }), parentCol(mo, f.mother_name, "mother")), h("div", { class: "ocv" })] : null,
+    h("div", { class: "ocrow" }, h("div", { class: "occol" }, named.length ? h("div", { class: "ocrole", text: " " }) : null, ocBox(f, { focus: true })),
+      named.map((x) => [h("span", { class: "ocring", "aria-hidden": "true" }), h("div", { class: "occol" }, h("div", { class: "ocrole", text: t("spouse") }), ocBox(x.p, { name: x.name }))])),
+    sp.length ? [h("div", { class: "ocv" }), h("div", { class: "ocgroups" }, sp.map((x) => h("div", { class: "ocgroup" },
+      sp.length > 1 ? [h("div", { class: "ocrole", text: x.name ? t("withP", { n: x.name }) : t("withUnknown") }), h("div", { class: "ocv short" })] : null,
+      h("div", { class: "ockids" }, x.kids.map((k) => h("div", { class: "occ" }, ocBox(k)))))))] : null);
+  const wrap = h("div", { class: "ocwrap" }, chart);
+  const sibs = siblingsOf(f);
+  const rs = roots();
+  const jump = h("select", { "aria-label": t("jumpTo"), onchange: () => { if (jump.value) focusOn(jump.value); } }, h("option", { value: "", text: t("jumpTo") + "…" }),
     rs.map(({ p, n }) => h("option", { value: p.id, text: p.full_name + (n ? " · " + t("people", { n: n + 1 }) : "") })));
-  if (root && !rs.some((x) => x.p.id === root.id)) sel.prepend(h("option", { value: root.id, text: root.full_name }));
-  if (root) sel.value = root.id;
-  const ups = root ? [root.father_id, root.mother_id].map((id) => people.get(id)).filter(Boolean) : [];
-  v.replaceChildren(h("h2", { text: t("treeH") }), q, res,
-    h("label", { text: t("startFrom") }), sel,
-    ups.length ? h("div", { class: "crumbs" }, ups.map((u) => h("button", { class: "linkbtn", type: "button", onclick: () => { treeRoot = u.id; ls.set("kf.root", treeRoot); renderTree(); texts(); }, text: "↑ " + t("upTo", { n: u.full_name }) }))) : null,
-    root ? h("div", { class: "tree" }, h("ul", null, branchEl(root, 0, new Set()))) : null);
+  const me = myPerson();
+  put(v, h("h2", { text: t("treeH") }), q, res, wrap,
+    h("p", { class: "note", style: "text-align:center", text: t("tapHint") }),
+    sibs.length ? [h("h3", { text: t("siblings") }), h("div", { class: "occhips" }, sibs.map((x) => ocBox(x, { small: true })))] : null,
+    h("div", { class: "two", style: "margin-top:16px" }, jump, me && me.id !== f.id ? h("button", { class: "btn small ghost", type: "button", text: t("goMe"), onclick: () => focusOn(me.id) }) : h("span")),
+    h("details", { class: "more", style: "margin-top:16px" }, h("summary", { text: t("wholeList") }),
+      h("div", { class: "tree" }, rs.map((r) => h("ul", null, branchEl(r.p, 0, new Set()))))));
+  const center = () => { const b = wrap.querySelector(".ocb.focus"); if (b && wrap.clientWidth) wrap.scrollLeft = Math.max(0, b.offsetLeft + b.offsetWidth / 2 - wrap.clientWidth / 2); };
+  (window.requestAnimationFrame || setTimeout)(center);
 }
 
 /* One person */
@@ -595,16 +648,16 @@ function renderMembers() {
   const draw = () => {
     const s = q.value.trim().toLowerCase();
     const rows = all.filter((p) => (!br.value || p.branch === br.value) && (!s || (p.full_name + " " + (p.other_names || "") + " " + (p.town || "")).toLowerCase().includes(s)));
-    list.replaceChildren(...rows.map((p) => { const wa = waNumber(p.phone);
+    put(list, ...rows.map((p) => { const wa = waNumber(p.phone);
       return h("li", null, h("div", { class: "prow" },
         h("button", { type: "button", style: "display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;text-align:left;cursor:pointer;flex:1;color:inherit", onclick: () => openPerson(p.id) },
           avatar(p), h("span", null, h("b", { text: p.full_name }), h("span", { class: "sub", text: [p.town, p.branch].filter(Boolean).join(" · ") }))),
         p.phone ? h("span", { class: "acts" }, h("a", { class: "iconbtn", href: "tel:" + p.phone.replace(/[^\d+]/g, ""), "aria-label": t("call") + " " + p.full_name, text: "📞" }),
           wa ? h("a", { class: "iconbtn", href: "https://wa.me/" + wa, target: "_blank", rel: "noopener", "aria-label": t("whatsapp") + " " + p.full_name, text: "💬" }) : null) : null)); }));
-    if (!rows.length) list.replaceChildren(h("li", { class: "sub", style: "padding:12px 0", text: t("noMatch") }));
+    if (!rows.length) put(list, h("li", { class: "sub", style: "padding:12px 0", text: t("noMatch") }));
   };
   q.addEventListener("input", draw); br.addEventListener("change", draw); draw();
-  v.replaceChildren(h("h2", { text: t("membersH") }), h("p", { class: "note", text: t("members", { n: all.length }) + " · " + t("people", { n: people.size }) }),
+  put(v, h("h2", { text: t("membersH") }), h("p", { class: "note", text: t("members", { n: all.length }) + " · " + t("people", { n: people.size }) }),
     h("div", { class: "two" }, q, br), list);
 }
 
@@ -618,7 +671,7 @@ const SOURCES = [
 function renderAbout() {
   const v = $("vAbout"); const s = F.settings || {};
   const story = s.story ? h("div", { class: "card" }, s.story.split(/\n{2,}/).map((para) => h("p", { style: "margin:0 0 12px", text: para }))) : h("p", { class: "empty", text: t("storyEmpty") });
-  v.replaceChildren(
+  put(v, 
     h("div", { class: "hero" }, h("h2", { text: s.family_name || t("appName") }), h("p", { text: t("tagline") })),
     h("h3", { text: t("storyH") }), story,
     isAdmin() ? h("button", { class: "btn small ghost", type: "button", style: "margin-top:10px", text: t("editStory"), onclick: storyForm }) : null,
@@ -653,7 +706,7 @@ function renderMe() {
     h("details", { class: "more", style: "margin-top:24px" }, h("summary", { text: t("leaveH") }), h("p", { class: "note", text: t("leaveNote") }),
       h("button", { class: "btn danger", type: "button", text: t("leave"), onclick: leave })),
   ];
-  v.replaceChildren(h("h2", { text: t("meH") }), ...parts);
+  put(v, h("h2", { text: t("meH") }), ...parts);
 }
 async function phoneCode() {
   const r = await sb.rpc("make_phone_code"); if (!ok(r)) return; const c = String(r.data || "");
@@ -736,8 +789,8 @@ function pushBannerEl() {
 }
 async function renderPush(box) {
   if (box.id === "waitPush" && pushState === "hidden") { if ("serviceWorker" in navigator) { try { await navigator.serviceWorker.register("sw.js"); } catch (e) {} } await checkPush(); }
-  const st = pushState; if (st === "hidden") { box.replaceChildren(); return; }
-  box.replaceChildren(h("p", { class: "note", text: st === "on" ? t("pushIsOn") : st === "blocked" ? t("pushBlocked") : st === "ios" ? t("pushIos") : st === "no" ? t("pushNo") : t("pushBanner") }),
+  const st = pushState; if (st === "hidden") { put(box, ); return; }
+  put(box, h("p", { class: "note", text: st === "on" ? t("pushIsOn") : st === "blocked" ? t("pushBlocked") : st === "ios" ? t("pushIos") : st === "no" ? t("pushNo") : t("pushBanner") }),
     st === "off" ? h("button", { class: "btn", type: "button", text: t("pushOn"), onclick: async () => { await enablePush(); renderPush(box); } }) : null,
     st === "ios" ? h("button", { class: "btn ghost", type: "button", text: t("getCode"), onclick: phoneCode }) : null);
 }

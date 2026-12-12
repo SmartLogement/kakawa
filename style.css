@@ -122,3 +122,37 @@ details[open]>summary .tog{transform:rotate(90deg)}
 .code{font-size:32px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0}
 .empty{border:1.5px dashed var(--line);border-radius:14px;padding:16px;color:var(--muted)}
 details.more>summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+/* Family tree as a family chart: parents above, husband or wife beside, children below */
+.ocwrap{position:relative;overflow-x:auto;margin:14px -16px 0;padding:6px 16px 18px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.oc{display:flex;flex-direction:column;align-items:center;width:max-content;min-width:100%}
+.ocrow{display:flex;align-items:flex-end;justify-content:center}
+.occol{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ocgp{display:flex;gap:6px}
+.ocrole{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ocring{flex:none;width:26px;height:3px;border-radius:2px;background:var(--gold);margin-bottom:40px}
+.ocv{width:2px;height:24px;background:var(--line);flex:none}
+.ocv.short{height:12px}
+.ocb{display:flex;flex-direction:column;align-items:center;gap:4px;width:120px;min-height:82px;padding:10px 6px;background:var(--surf);border:1px solid var(--line);border-radius:14px;color:inherit;cursor:pointer;text-align:center;font:inherit}
+.ocb .avatar{width:40px;height:40px;font-size:15px}
+.ocb.focus{width:156px;border:2px solid var(--gold);box-shadow:0 4px 16px rgb(0 0 0/.1)}
+.ocb.focus .avatar{width:68px;height:68px;font-size:24px}
+.ocb.focus .ocn{font-size:17px}
+.ocb.small{width:100px;min-height:0;padding:6px 4px;gap:2px}
+.ocb.small .avatar{width:28px;height:28px;font-size:12px;border-width:1px}
+.ocb.small .ocn{font-size:13px}
+.ocb.ghost{border-style:dashed;background:transparent;cursor:default;justify-content:center}
+.ocb.memory{border-style:dashed}
+.ocb:hover:not(.ghost){border-color:var(--gold)}
+.ocb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ocn{font-weight:700;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.ocb .sub{font-size:12.5px;line-height:1.3}
+.ocgroups{display:flex;gap:22px;align-items:flex-start;justify-content:center}
+.ocgroup{display:flex;flex-direction:column;align-items:center}
+.ockids{display:flex;justify-content:center}
+.occ{position:relative;padding:18px 5px 0;display:flex;justify-content:center}
+.occ::before,.occ::after{content:"";position:absolute;top:0;right:50%;width:50%;height:18px;border-top:2px solid var(--line)}
+.occ::after{right:auto;left:50%;border-left:2px solid var(--line)}
+.occ:first-child::before,.occ:last-child::after{border:0 none}
+.occ:last-child::before{border-right:2px solid var(--line)}
+.occ:only-child::after{border:0 none;border-left:2px solid var(--line)}
+.occhips{display:flex;flex-wrap:wrap;gap:8px}
