@@ -36,6 +36,9 @@ post: "Post and notify everyone", posted: "Posted. Everyone with notifications o
 meetingSaved: "Meeting saved. Everyone with notifications on gets an alert.", lagosTime: "Lagos time", going: "Coming", maybe: "Maybe", notGoing: "Can't come",
 coming: "{y} coming · {m} maybe", cancelled: "Cancelled", cancelMeeting: "Cancel meeting", cancelQ: "Cancel this meeting and tell everyone?", del: "Delete", delQ: "Delete this for everyone?",
 pastMeetings: "Past meetings", errTitle: "Add a title.", errDate: "Choose the date and time.",
+addSpouse: "Add a husband or wife", mySpouse: "My husband or wife", spouseNote: "For {n}. Pick them if they're already in the family tree, or type their name.",
+spouseInTree: "Already in the family tree", spouseName: "Or type their full name", notInTreeShort: "if not in the tree", errSpouse: "Pick a person or type a name.",
+removeSpouse: "Remove", removeSpouseQ: "Remove {n} as husband or wife?",
 spouse: "Husband or wife", siblings: "Brothers and sisters", tapHint: "Tap any name to see their family. Tap the person in the middle for their details.",
 wholeList: "See the whole family as a list", jumpTo: "Go to an elder", goMe: "Go to me", nKids: "{n} children", oneKid: "1 child", unknown: "Not recorded", notLinked: "Not linked yet",
 treeH: "Family tree", findPerson: "Find a person", noMatch: "No one by that name yet.", startFrom: "Start from", upTo: "Up to {n}", noTree: "The family tree is empty. Admins can add the founding ancestors under Me.",
@@ -87,6 +90,9 @@ post: "Fi síta kí o sì sọ fún gbogbo ènìyàn", posted: "A ti fi síta.",
 meetingSaved: "A ti fi ìpàdé pamọ́.", lagosTime: "àkókò Èkó", going: "Mo ń bọ̀", maybe: "Bóyá", notGoing: "N kò lè wá",
 coming: "{y} ń bọ̀ · {m} bóyá", cancelled: "A ti fagi lé e", cancelMeeting: "Fagi lé ìpàdé", cancelQ: "Fagi lé ìpàdé yìí kí o sì sọ fún gbogbo ènìyàn?", del: "Pa á rẹ́", delQ: "Pa èyí rẹ́ fún gbogbo ènìyàn?",
 pastMeetings: "Ìpàdé tó ti kọjá", errTitle: "Kọ àkọlé.", errDate: "Yan ọjọ́ àti àkókò.",
+addSpouse: "Fi ọkọ tàbí aya kún un", mySpouse: "Ọkọ tàbí aya mi", spouseNote: "Fún {n}. Yan wọn tí wọ́n bá ti wà nínú igi ìdílé, tàbí kọ orúkọ wọn.",
+spouseInTree: "Ó ti wà nínú igi ìdílé", spouseName: "Tàbí kọ orúkọ kíkún wọn", notInTreeShort: "tí kò bá sí nínú igi ìdílé", errSpouse: "Yan ẹnìkan tàbí kọ orúkọ.",
+removeSpouse: "Yọ ọ́ kúrò", removeSpouseQ: "Yọ {n} kúrò gẹ́gẹ́ bí ọkọ tàbí aya?",
 spouse: "Ọkọ tàbí aya", siblings: "Àwọn ẹ̀gbọ́n àti àbúrò", tapHint: "Tẹ orúkọ èyíkéyìí láti rí ìdílé rẹ̀. Tẹ ẹni tó wà láàrin láti rí àlàyé rẹ̀.",
 wholeList: "Wo gbogbo ìdílé bí àkójọ", jumpTo: "Lọ sọ́dọ̀ àgbà kan", goMe: "Lọ sọ́dọ̀ mi", nKids: "Ọmọ {n}", oneKid: "Ọmọ 1", unknown: "A kò kọ ọ́ sílẹ̀", notLinked: "A kò tíì so ó pọ̀",
 treeH: "Igi ìdílé", findPerson: "Wá ẹnìkan", noMatch: "Kò sí ẹni tó ń jẹ́ bẹ́ẹ̀ síbẹ̀.", startFrom: "Bẹ̀rẹ̀ láti", upTo: "Lọ sókè sí {n}", noTree: "Igi ìdílé ṣófo. Àwọn alákòóso lè fi àwọn baba ńlá kún un lábẹ́ Èmi.",
@@ -151,6 +157,7 @@ $("sheet").addEventListener("click", (e) => { if (e.target === $("sheet")) close
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
 
 /* ---------- state ---------- */
+let unions = null; // null until the husband-and-wife update is in the database
 let uid = null, F = null, people = new Map(), notices = [], meetings = [], rsvps = [], chan = null, treeRoot = ls.get("kf.root", null), vapid = null;
 const photoUrl = new Map();
 const kidsOf = (id) => [...people.values()].filter((p) => p.father_id === id || p.mother_id === id).sort((a, b) => (a.birth_year || 9999) - (b.birth_year || 9999) || sortName(a, b));
@@ -169,6 +176,16 @@ function nameLine(p) {
   if (!p.living) bits.push(t("memory"));
   if (p.branch) bits.push(p.branch);
   return bits.join(" · ");
+}
+async function loadUnions() {
+  if (!F || !F.approved) { unions = null; return; }
+  try { const r = await sb.rpc("get_unions"); unions = r.error ? null : (r.data || []); } catch (e) { unions = null; }
+}
+function unionsOf(id) {
+  return (unions || []).filter((u) => u.a === id || u.b === id).map((u) => {
+    const oid = u.a === id ? u.b : u.a, op = oid && people.get(oid);
+    return { id: u.id, p: op || null, name: op ? op.full_name : (u.a === id ? u.b_name : null) };
+  }).filter((x) => x.name);
 }
 async function signPhotos() {
   const paths = [...new Set([...people.values()].map((p) => p.photo_path).filter((x) => x && !photoUrl.has(x)))];
@@ -220,7 +237,7 @@ async function load() {
   F = r.data;
   if (!F.joined) { showJoin(); return; }
   people = new Map((F.people || []).map((p) => [p.id, p]));
-  await signPhotos();
+  await Promise.all([signPhotos(), loadUnions()]);
   if (!F.consented || !F.person_id) { openReg(false); return; }
   if (!F.approved) { show("sWait"); texts(); renderPush($("waitPush")); return; }
   await loadContent();
@@ -247,7 +264,7 @@ function startLive() {
 }
 async function reloadFamily() {
   const r = await sb.rpc("get_family"); if (!ok(r)) return;
-  F = r.data; people = new Map((F.people || []).map((p) => [p.id, p])); await signPhotos(); render();
+  F = r.data; people = new Map((F.people || []).map((p) => [p.id, p])); await Promise.all([signPhotos(), loadUnions()]); render();
 }
 $("recheck").onclick = async () => { await load(); if (F && F.joined && !F.approved) toast(t("stillWaiting")); };
 $("waitEdit").onclick = () => openReg(true);
@@ -495,6 +512,10 @@ function branchEl(p, depth, seen) {
 function spousesOf(p) {
   // A husband or wife is the other parent of this person's children, as family members recorded them.
   const m = new Map();
+  for (const u of unionsOf(p.id)) {
+    const key = u.p ? u.p.id : "n:" + u.name.trim().toLowerCase();
+    if (!m.has(key)) m.set(key, { p: u.p, name: u.name, kids: [], union: u.id });
+  }
   for (const k of kidsOf(p.id)) {
     const oid = k.father_id === p.id ? k.mother_id : k.father_id, oname = k.father_id === p.id ? k.mother_name : k.father_name;
     const op = oid && people.get(oid);
@@ -544,8 +565,8 @@ function renderTree() {
     hasParents ? [h("div", { class: "ocrow" }, parentCol(fa, f.father_name, "father"), h("span", { class: "ocring", "aria-hidden": "true" }), parentCol(mo, f.mother_name, "mother")), h("div", { class: "ocv" })] : null,
     h("div", { class: "ocrow" }, h("div", { class: "occol" }, named.length ? h("div", { class: "ocrole", text: " " }) : null, ocBox(f, { focus: true })),
       named.map((x) => [h("span", { class: "ocring", "aria-hidden": "true" }), h("div", { class: "occol" }, h("div", { class: "ocrole", text: t("spouse") }), ocBox(x.p, { name: x.name }))])),
-    sp.length ? [h("div", { class: "ocv" }), h("div", { class: "ocgroups" }, sp.map((x) => h("div", { class: "ocgroup" },
-      sp.length > 1 ? [h("div", { class: "ocrole", text: x.name ? t("withP", { n: x.name }) : t("withUnknown") }), h("div", { class: "ocv short" })] : null,
+    sp.some((x) => x.kids.length) ? [h("div", { class: "ocv" }), h("div", { class: "ocgroups" }, sp.filter((x) => x.kids.length).map((x, i, kg) => h("div", { class: "ocgroup" },
+      kg.length > 1 ? [h("div", { class: "ocrole", text: x.name ? t("withP", { n: x.name }) : t("withUnknown") }), h("div", { class: "ocv short" })] : null,
       h("div", { class: "ockids" }, x.kids.map((k) => h("div", { class: "occ" }, ocBox(k)))))))] : null);
   const wrap = h("div", { class: "ocwrap" }, chart);
   const sibs = siblingsOf(f);
@@ -588,10 +609,42 @@ function openPerson(id) {
     h("div", { class: "panel" },
       h("p", { style: "margin:0" }, h("b", { text: t("father") + ": " }), personLink(p.father_id, p.father_name)),
       h("p", { style: "margin:4px 0 0" }, h("b", { text: t("mother") + ": " }), personLink(p.mother_id, p.mother_name)),
+      spouseLines(p),
       kids.length ? [h("p", { style: "margin:10px 0 0" }, h("b", { text: t("children") + " (" + kids.length + ")" })), h("ul", { style: "margin:4px 0 0;padding-left:20px" }, kids.map((k) => h("li", null, personLink(k.id))))] : null),
     h("button", { class: "btn wide", type: "button", text: t("showFromHere"), onclick: () => { treeRoot = p.id; ls.set("kf.root", treeRoot); closeSheet(); if (location.hash !== "#tree") location.hash = "#tree"; else renderTree(); } }),
+    canSpouse(p) ? h("button", { class: "btn wide ghost", type: "button", text: t("addSpouse"), onclick: () => spouseForm(p) }) : null,
     h("button", { class: "btn wide ghost", type: "button", text: t("suggest"), onclick: () => { flagBox.hidden = false; note.focus(); } }), flagBox,
     isAdmin() ? h("button", { class: "btn wide ghost", type: "button", text: t("editPerson"), onclick: () => personForm(p) }) : null);
+}
+
+/* Husbands and wives */
+const canSpouse = (p) => unions !== null && p && (p.id === F.person_id || isAdmin());
+function spouseLines(p) {
+  const list = unionsOf(p.id), recorded = new Set(list.map((u) => (u.p ? u.p.id : "n:" + u.name.toLowerCase())));
+  const fromKids = spousesOf(p).filter((x) => x.name && !recorded.has(x.p ? x.p.id : "n:" + x.name.trim().toLowerCase()));
+  if (!list.length && !fromKids.length) return null;
+  return h("p", { style: "margin:4px 0 0" }, h("b", { text: t("spouse") + ": " }),
+    list.map((u, i) => [i ? ", " : "", u.p ? personLink(u.p.id) : h("span", { text: t("notInTree", { n: u.name }) }),
+      canSpouse(p) ? h("button", { class: "linkbtn danger", type: "button", style: "min-height:32px;padding:0 6px", "aria-label": t("removeSpouse") + " " + u.name, text: "×", onclick: async () => {
+        if (!confirm(t("removeSpouseQ", { n: u.name }))) return; const r = await sb.rpc("remove_spouse", { union_id: u.id }); if (!ok(r)) return; await reloadFamily(); openPerson(p.id); } }) : null]),
+    fromKids.map((x, i) => [list.length || i ? ", " : "", x.p ? personLink(x.p.id) : h("span", { text: x.name })]));
+}
+function spouseForm(p) {
+  const already = new Set(unionsOf(p.id).map((u) => u.p && u.p.id).filter(Boolean));
+  const want = p.sex === "m" ? "f" : p.sex === "f" ? "m" : null;
+  const cands = [...people.values()].filter((x) => x.id !== p.id && x.status === "approved" && !already.has(x.id))
+    .sort((a, b) => (want ? (a.sex === want ? 0 : 1) - (b.sex === want ? 0 : 1) : 0) || sortName(a, b));
+  const sel = h("select", null, h("option", { value: "", text: t("notListed") }), cands.map((x) => h("option", { value: x.id, text: x.full_name + (x.birth_year ? " (" + x.birth_year + ")" : "") })));
+  const nm = h("input", { maxlength: 120 }), msg = h("p", { class: "msg err", role: "status" });
+  openSheet(h("h2", { text: t("addSpouse") }), h("p", { class: "note", text: t("spouseNote", { n: p.full_name }) }),
+    h("form", { onsubmit: async (e) => { e.preventDefault();
+      if (!sel.value && nm.value.trim().length < 2) { msg.textContent = t("errSpouse"); nm.focus(); return; }
+      const r = await sb.rpc("save_spouse", { person: p.id, other_id: sel.value || null, other_name: sel.value ? null : nm.value.trim() });
+      if (r.error) { msg.textContent = t("failed") + det(r.error); return; }
+      toast(t("saved")); await reloadFamily(); openPerson(p.id); } },
+      h("label", { text: t("spouseInTree") }), sel,
+      h("label", null, h("span", { class: "lb", text: t("spouseName") }), " ", h("span", { class: "opt", text: t("notInTreeShort") })), nm,
+      h("button", { class: "btn wide", type: "submit", text: t("save") }), msg));
 }
 
 /* Admin: add or edit a person in the tree */
@@ -699,6 +752,7 @@ function renderMe() {
     me ? h("div", { class: "panel", style: "display:flex;gap:14px;align-items:center" }, avatar(me, "lg"),
       h("div", null, h("b", { text: me.full_name }), h("span", { class: "sub", style: "display:block", text: nameLine(me) }), isAdmin() ? h("span", { class: "tag", text: t("admin") }) : null)) : null,
     h("button", { class: "btn wide", type: "button", text: t("editDetails") + " · " + t("yourChildren"), onclick: () => openReg(true) }),
+    me && canSpouse(me) ? h("button", { class: "btn wide ghost", type: "button", text: t("mySpouse"), onclick: () => openPerson(me.id) }) : null,
     isAdmin() ? adminPanel() : null,
     h("h3", { text: t("pushH") }), box,
     h("h3", { text: t("language") }), h("div", { class: "seg" }, ["en", "yo"].map((l) => h("button", { type: "button", "aria-pressed": String(lang === l), text: l === "en" ? "English" : "Yorùbá", onclick: () => { lang = l; ls.set("kf.lang", l); texts(); render(); } }))),

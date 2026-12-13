@@ -7,8 +7,8 @@ notices and meetings with phone alerts, a member list, a heritage page, English 
 ## Pieces
 - The app files at the top of this repository: the static web app (GitHub Pages, repo SmartLogement/kakawa, address https://smartlogement.github.io/kakawa/). `config.js` holds the Supabase address and its publishable key, which is public by design.
 - `supabase/schema.sql`: tables, privacy rules (RLS) and functions. Already applied to the Supabase project "Kakawa Family" (ref eqfqeumqnewjnzptmuku, London). The later updates are at the end of the file.
+- `supabase/update-spouses.sql`: husbands and wives. Paste once into Supabase > SQL Editor. The app hides the husband-or-wife buttons until it is in.
 - `supabase/functions/notify/`: sends phone alerts. Deployed. It makes and keeps its own alert keys in a locked table.
-
 
 ## Privacy design (Nigeria Data Protection Act 2023 notes)
 - Consent line on first registration; stored as `consent_at`.
